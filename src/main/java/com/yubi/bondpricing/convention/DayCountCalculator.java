@@ -9,6 +9,7 @@ import java.time.temporal.ChronoUnit;
 public class DayCountCalculator {
 
     private static final int SCALE = 16;
+    private static final int INTERMEDIATE_SCALE = 32;
 
     public static BigDecimal yearFraction(
             LocalDate startDate,
@@ -28,7 +29,7 @@ public class DayCountCalculator {
         }
 
         if (startDate.equals(endDate)) {
-            return BigDecimal.ZERO;
+             return BigDecimal.ZERO;
         }
 
         return switch (convention) {
@@ -72,7 +73,9 @@ public class DayCountCalculator {
         while (current.isBefore(endDate)) {
 
             LocalDate nextYear = LocalDate.of(
-                    current.getYear() + 1, 1, 1
+                    current.getYear() + 1,
+                    1,
+                    1
             );
 
             LocalDate periodEnd = endDate.isBefore(nextYear)
@@ -86,7 +89,7 @@ public class DayCountCalculator {
             BigDecimal fraction = BigDecimal.valueOf(days)
                     .divide(
                             BigDecimal.valueOf(daysInYear),
-                            SCALE,
+                            INTERMEDIATE_SCALE,
                             RoundingMode.HALF_EVEN
                     );
 
@@ -94,7 +97,7 @@ public class DayCountCalculator {
             current = periodEnd;
         }
 
-        return result;
+        return result.setScale(SCALE, RoundingMode.HALF_EVEN);
     }
 
     private static BigDecimal thirty360US(
@@ -118,22 +121,22 @@ public class DayCountCalculator {
                 endDate.getMonthValue() == 2
                         && d2 == endDate.lengthOfMonth();
 
-        // Rule 1: Adjust the start date if it is the last day of February.
+        // Adjust the start date if it is the last day of February.
         if (startIsFebruaryEnd) {
             d1 = 30;
         }
 
-        // Rule 2: Adjust the end date if both dates are the last day of February.
+        // Adjust the end date when both dates are February month-end.
         if (endIsFebruaryEnd && startIsFebruaryEnd) {
             d2 = 30;
         }
 
-        // Rule 3: Adjust a 31st end date when the adjusted start day is 30 or 31.
+        // Adjust an end date falling on the 31st.
         if (d2 == 31 && d1 >= 30) {
             d2 = 30;
         }
 
-        // Rule 4: Adjust a 31st start date.
+        // Adjust a start date falling on the 31st.
         if (d1 == 31) {
             d1 = 30;
         }

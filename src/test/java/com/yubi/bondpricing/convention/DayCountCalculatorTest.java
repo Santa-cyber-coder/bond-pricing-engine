@@ -4,6 +4,7 @@ package com.yubi.bondpricing.convention;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -19,12 +20,14 @@ class DayCountCalculatorTest {
                 DayCountConvention.ACT_360
         );
 
-        assertEquals(
-                new BigDecimal("181")
-                        .divide(new BigDecimal("360"), 16,
-                                java.math.RoundingMode.HALF_EVEN),
-                result
-        );
+        BigDecimal expected = new BigDecimal("181")
+                .divide(
+                        new BigDecimal("360"),
+                        16,
+                        RoundingMode.HALF_EVEN
+                );
+
+        assertEquals(expected, result);
     }
 
     @Test
@@ -33,7 +36,9 @@ class DayCountCalculatorTest {
         LocalDate date = LocalDate.of(2026, 1, 1);
 
         BigDecimal result = DayCountCalculator.yearFraction(
-                date, date, DayCountConvention.ACT_365_FIXED
+                date,
+                date,
+                DayCountConvention.ACT_365_FIXED
         );
 
         assertEquals(BigDecimal.ZERO, result);
@@ -64,17 +69,126 @@ class DayCountCalculatorTest {
                 )
         );
     }
+
     @Test
     void shouldHandleFebruaryMonthEndInThirty360US() {
+
         BigDecimal result = DayCountCalculator.yearFraction(
-            LocalDate.of(2024, 2, 29),
-            LocalDate.of(2024, 3, 31),
-            DayCountConvention.THIRTY_360
+                LocalDate.of(2024, 2, 29),
+                LocalDate.of(2024, 3, 31),
+                DayCountConvention.THIRTY_360
         );
 
         assertEquals(
-            new BigDecimal("0.0833333333333333"),
-            result
+                new BigDecimal("0.0833333333333333"),
+                result
+        );
+    }
+
+    @Test
+    void shouldCalculateActualActualAcrossLeapYear() {
+
+        BigDecimal result = DayCountCalculator.yearFraction(
+                LocalDate.of(2023, 12, 31),
+                LocalDate.of(2024, 1, 2),
+                DayCountConvention.ACT_ACT
+        );
+
+        BigDecimal expected =
+                new BigDecimal("0.0054719664645557");
+
+        assertEquals(expected, result);
+    }
+
+    @Test
+    void shouldUse365AsDenominatorDuringLeapYear() {
+
+        BigDecimal result = DayCountCalculator.yearFraction(
+                LocalDate.of(2024, 1, 1),
+                LocalDate.of(2024, 12, 31),
+                DayCountConvention.ACT_365_FIXED
+        );
+
+        assertEquals(
+                new BigDecimal("1.0000000000000000"),
+                result
+        );
+    }
+
+    @Test
+    void shouldAdjust31stDayInThirty360US() {
+
+        BigDecimal result = DayCountCalculator.yearFraction(
+                LocalDate.of(2026, 1, 31),
+                LocalDate.of(2026, 3, 31),
+                DayCountConvention.THIRTY_360
+        );
+
+        assertEquals(
+                new BigDecimal("0.1666666666666667"),
+                result
+        );
+    }
+
+    // Additional 30/360 US edge cases
+
+    @Test
+    void shouldHandleJanuary31ToFebruaryMonthEnd() {
+
+        BigDecimal result = DayCountCalculator.yearFraction(
+                LocalDate.of(2026, 1, 31),
+                LocalDate.of(2026, 2, 28),
+                DayCountConvention.THIRTY_360
+        );
+
+        assertEquals(
+                new BigDecimal("0.0777777777777778"),
+                result
+        );
+    }
+
+    @Test
+    void shouldHandleNonLeapYearFebruaryMonthEnd() {
+
+        BigDecimal result = DayCountCalculator.yearFraction(
+                LocalDate.of(2026, 2, 28),
+                LocalDate.of(2026, 3, 31),
+                DayCountConvention.THIRTY_360
+        );
+
+        assertEquals(
+                new BigDecimal("0.0833333333333333"),
+                result
+        );
+    }
+
+    @Test
+    void shouldHandleFebruaryMonthEndsAcrossConsecutiveYears() {
+
+        BigDecimal result = DayCountCalculator.yearFraction(
+                LocalDate.of(2024, 2, 29),
+                LocalDate.of(2025, 2, 28),
+                DayCountConvention.THIRTY_360
+        );
+
+        assertEquals(
+                new BigDecimal("1.0000000000000000"),
+                result
+        );
+    }
+
+    @Test
+    void shouldHandleJanuary30ToMarch31() {
+
+        BigDecimal result = DayCountCalculator.yearFraction(
+                LocalDate.of(2026, 1, 30),
+                LocalDate.of(2026, 3, 31),
+                DayCountConvention.THIRTY_360
+        );
+
+        assertEquals(
+                new BigDecimal("0.1666666666666667"),
+                result
         );
     }
 }
