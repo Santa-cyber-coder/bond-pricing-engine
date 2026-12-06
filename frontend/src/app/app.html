@@ -1,0 +1,705 @@
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">B</div>
+      <div>
+        <div class="brand-name">BondForge</div>
+        <div class="brand-caption">QUANTITATIVE FINANCE</div>
+      </div>
+    </div>
+
+    <div class="side-label">WORKSPACE</div>
+
+    <nav class="navigation">
+      <button [class.active]="activeSection === 'overview'"
+        (click)="setSection('overview')">
+        <span class="nav-icon">▦</span>
+        Overview
+      </button>
+
+      <button [class.active]="activeSection === 'pricing'"
+        (click)="setSection('pricing')">
+        <span class="nav-icon">₹</span>
+        Bond Pricing
+      </button>
+
+      <button [class.active]="activeSection === 'risk'"
+        (click)="setSection('risk')">
+        <span class="nav-icon">◈</span>
+        Risk Analytics
+      </button>
+
+      <button [class.active]="activeSection === 'ytm'"
+        (click)="setSection('ytm')">
+        <span class="nav-icon">％</span>
+        Yield to Maturity
+      </button>
+
+      <button [class.active]="activeSection === 'saved'"
+        (click)="setSection('saved')">
+        <span class="nav-icon">▤</span>
+        Saved Bonds
+      </button>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="connection-card">
+        <span class="connection-dot" [class.offline]="!apiOnline"></span>
+        <div>
+          <strong>{{ apiOnline ? 'System online' : 'System offline' }}</strong>
+          <small>Spring Boot API</small>
+        </div>
+      </div>
+      <div class="sidebar-footer">Yubi Engineering Challenge</div>
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">FIXED INCOME · ANALYTICS PLATFORM</div>
+        <h1>
+          {{
+            activeSection === 'overview' ? 'Overview' :
+            activeSection === 'pricing' ? 'Bond Pricing' :
+            activeSection === 'risk' ? 'Risk Analytics' :
+            activeSection === 'ytm' ? 'Yield to Maturity' :
+            'Saved Bonds'
+          }}
+        </h1>
+      </div>
+
+      <div class="topbar-right">
+        <div class="date-display">
+          <span class="date-icon">◷</span>
+          {{ today | date:'dd MMM yyyy' }}
+        </div>
+        <div class="avatar">YA</div>
+      </div>
+    </header>
+
+    @if (message) {
+      <div class="alert" [class.alert-error]="messageType === 'error'">
+        <span>{{ messageType === 'success' ? '✓' : '!' }}</span>
+        {{ message }}
+        <button class="alert-close" (click)="clearMessage()">×</button>
+      </div>
+    }
+
+    @if (activeSection === 'overview') {
+      <section class="page-content">
+        <div class="welcome-row">
+          <div>
+            <h2>Bond market overview</h2>
+            <p>Monitor pricing, market rates and fixed-income risk in one place.</p>
+          </div>
+          <button class="primary-button" (click)="setSection('pricing')">
+            + Calculate bond price
+          </button>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card">
+            <div class="stat-top">
+              <span>API STATUS</span>
+              <span class="stat-symbol green">↗</span>
+            </div>
+            <div class="stat-value status-value">
+              {{ apiOnline ? 'Connected' : 'Offline' }}
+            </div>
+            <div class="stat-note">Spring Boot · Port 8080</div>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-top">
+              <span>CURVE OBSERVATION</span>
+              <span class="stat-symbol blue">◷</span>
+            </div>
+            <div class="stat-value">
+              {{ marketCurve?.observationDate || 'Loading...' }}
+            </div>
+            <div class="stat-note">Federal Reserve Treasury data</div>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-top">
+              <span>CURVE TENORS</span>
+              <span class="stat-symbol purple">⌁</span>
+            </div>
+            <div class="stat-value">
+              {{ marketCurve?.pointCount ?? '—' }}
+            </div>
+            <div class="stat-note">Available zero-rate observations</div>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-top">
+              <span>PRICING ENGINE</span>
+              <span class="stat-symbol orange">◎</span>
+            </div>
+            <div class="stat-value">Live</div>
+            <div class="stat-note">Backend calculation service</div>
+          </article>
+        </div>
+
+        <div class="content-grid">
+          <article class="panel curve-panel">
+            <div class="panel-heading">
+              <div>
+                <h3>Treasury zero-rate curve</h3>
+                <p>Continuously compounded zero-coupon rates</p>
+              </div>
+              <span class="live-tag">LIVE DATA</span>
+            </div>
+
+            @if (curveLoading) {
+              <div class="loading-state">Loading market curve...</div>
+            } @else if (marketCurve && marketCurve.points.length) {
+              <div class="curve-chart">
+                <div class="chart-y-labels">
+                  <span>5%</span>
+                  <span>4%</span>
+                  <span>3%</span>
+                  <span>2%</span>
+                  <span>0%</span>
+                </div>
+
+                <div class="chart-area">
+                  <div class="chart-grid-lines">
+                    <span></span><span></span><span></span><span></span><span></span>
+                  </div>
+
+                  <div class="bar-area">
+                    @for (point of marketCurve.points; track point.maturityInYears; let i = $index) {
+                      <div class="bar-column">
+                        <div class="bar-tooltip">
+                          {{ (point.zeroRate * 100).toFixed(2) }}%
+                        </div>
+                        <div class="curve-bar"
+                          [style.height.%]="curveBars[i]">
+                        </div>
+                        @if (i % 4 === 0 || i === marketCurve.points.length - 1) {
+                          <small>{{ point.maturityInYears }}Y</small>
+                        }
+                      </div>
+                    }
+                  </div>
+                </div>
+              </div>
+
+              <div class="curve-foot">
+                <span>{{ marketCurve.rateType }}</span>
+                <a [href]="marketCurve.source" target="_blank" rel="noopener">
+                  Federal Reserve source ↗
+                </a>
+              </div>
+            } @else {
+              <div class="empty-state">Market curve is currently unavailable.</div>
+            }
+          </article>
+
+          <article class="panel quick-panel">
+            <div class="panel-heading">
+              <div>
+                <h3>Quick actions</h3>
+                <p>Access core bond calculations</p>
+              </div>
+            </div>
+
+            <button class="quick-action" (click)="setSection('pricing')">
+              <span class="quick-icon blue-bg">₹</span>
+              <span>
+                <strong>Bond pricing</strong>
+                <small>Calculate clean and dirty price</small>
+              </span>
+              <b>→</b>
+            </button>
+
+            <button class="quick-action" (click)="setSection('risk')">
+              <span class="quick-icon purple-bg">◈</span>
+              <span>
+                <strong>Risk analytics</strong>
+                <small>Duration and convexity</small>
+              </span>
+              <b>→</b>
+            </button>
+
+            <button class="quick-action" (click)="setSection('ytm')">
+              <span class="quick-icon green-bg">％</span>
+              <span>
+                <strong>Yield to maturity</strong>
+                <small>Solve yield from market price</small>
+              </span>
+              <b>→</b>
+            </button>
+
+            <button class="quick-action" (click)="setSection('saved')">
+              <span class="quick-icon orange-bg">▤</span>
+              <span>
+                <strong>Saved bonds</strong>
+                <small>Store and retrieve bond records</small>
+              </span>
+              <b>→</b>
+            </button>
+          </article>
+        </div>
+
+        <article class="panel information-panel">
+          <div>
+            <span class="section-kicker">PLATFORM INFORMATION</span>
+            <h3>High-precision bond pricing engine</h3>
+            <p>
+              A fixed-income analytics system with cash-flow-based valuation,
+              flat-yield and Treasury zero-curve pricing, yield solving,
+              duration, convexity and persistent bond storage.
+            </p>
+          </div>
+          <div class="info-chips">
+            <span>BigDecimal calculations</span>
+            <span>REST API</span>
+            <span>PostgreSQL</span>
+            <span>Federal Reserve data</span>
+          </div>
+        </article>
+      </section>
+    }
+
+    @if (activeSection === 'pricing') {
+      <section class="page-content">
+        <div class="welcome-row">
+          <div>
+            <h2>Bond valuation calculator</h2>
+            <p>Calculate bond prices using a flat yield or market zero-rate curve.</p>
+          </div>
+          <span class="live-tag">ENGINE CONNECTED</span>
+        </div>
+
+        <div class="calculator-layout">
+          <article class="panel form-panel">
+            <h3>Bond parameters</h3>
+            <p class="form-intro">Enter the instrument and valuation details.</p>
+
+            <div class="mode-switch">
+              <button [class.selected]="pricingMode === 'flat'"
+                (click)="pricingMode = 'flat'; clearResults()">
+                Flat yield
+              </button>
+              <button [class.selected]="pricingMode === 'curve'"
+                (click)="pricingMode = 'curve'; clearResults()">
+                Treasury curve
+              </button>
+            </div>
+
+            <div class="form-grid">
+              <label>
+                Issue date
+                <input type="date" [(ngModel)]="form.issueDate">
+              </label>
+
+              <label>
+                Maturity date
+                <input type="date" [(ngModel)]="form.maturityDate">
+              </label>
+
+              <label>
+                Valuation date
+                <input type="date" [(ngModel)]="form.valuationDate">
+              </label>
+
+              <label>
+                Face value
+                <input type="number" min="0.01" step="0.01"
+                  [(ngModel)]="form.faceValue">
+              </label>
+
+              <label>
+                Annual coupon rate (%)
+                <input type="number" min="0" step="0.01"
+                  [(ngModel)]="form.couponRate">
+              </label>
+
+              @if (pricingMode === 'flat') {
+                <label>
+                  Annual yield (%)
+                  <input type="number" step="0.01"
+                    [(ngModel)]="form.annualYield">
+                </label>
+              }
+
+              <label>
+                Coupon frequency
+                <select [(ngModel)]="form.frequency">
+                  <option value="ANNUAL">Annual</option>
+                  <option value="SEMIANNUAL">Semiannual</option>
+                  <option value="QUARTERLY">Quarterly</option>
+                  <option value="MONTHLY">Monthly</option>
+                </select>
+              </label>
+
+              <label>
+                Day-count convention
+                <select [(ngModel)]="form.convention">
+                  <option value="ACT_ACT">ACT/ACT</option>
+                  <option value="ACT_360">ACT/360</option>
+                  <option value="ACT_365_FIXED">ACT/365 Fixed</option>
+                  <option value="THIRTY_360_US">30/360 US</option>
+                </select>
+              </label>
+            </div>
+
+            <button class="primary-button full-button" (click)="calculatePrice()"
+              [disabled]="loading">
+              {{ loading ? 'Calculating...' : 'Calculate bond price →' }}
+            </button>
+          </article>
+
+          <article class="panel result-panel">
+            <div class="panel-heading">
+              <div>
+                <h3>Valuation results</h3>
+                <p>Backend-calculated output</p>
+              </div>
+              <span class="result-symbol">₹</span>
+            </div>
+
+            @if (pricingResult) {
+              <div class="main-result">
+                <span>CLEAN PRICE</span>
+                <strong>{{ formatMoney(pricingResult.cleanPrice) }}</strong>
+                <small>Per bond unit</small>
+              </div>
+
+              <div class="result-list">
+                <div>
+                  <span>Dirty price</span>
+                  <strong>{{ formatMoney(pricingResult.dirtyPrice) }}</strong>
+                </div>
+                <div>
+                  <span>Accrued interest</span>
+                  <strong>{{ formatMoney(pricingResult.accruedInterest) }}</strong>
+                </div>
+                <div>
+                  <span>Total scheduled payments</span>
+                  <strong>{{ pricingResult.numberOfPayments }}</strong>
+                </div>
+              </div>
+
+              <div class="result-note">
+                Calculation method: {{ pricingMode === 'flat' ? 'Flat annual yield' : 'Treasury zero-rate curve' }}
+              </div>
+            } @else {
+              <div class="empty-result">
+                <div class="empty-result-icon">₹</div>
+                <strong>Your valuation appears here</strong>
+                <p>Enter bond parameters and run the calculation to see the results.</p>
+              </div>
+            }
+          </article>
+        </div>
+      </section>
+    }
+
+    @if (activeSection === 'risk') {
+      <section class="page-content">
+        <div class="welcome-row">
+          <div>
+            <h2>Bond risk analytics</h2>
+            <p>Measure interest-rate sensitivity and cash-flow-weighted duration.</p>
+          </div>
+          <span class="live-tag">RISK ENGINE</span>
+        </div>
+
+        <div class="calculator-layout">
+          <article class="panel form-panel">
+            <h3>Risk calculation inputs</h3>
+            <p class="form-intro">Risk analytics uses the flat-yield bond model.</p>
+
+            <div class="form-grid">
+              <label>Issue date
+                <input type="date" [(ngModel)]="form.issueDate">
+              </label>
+              <label>Maturity date
+                <input type="date" [(ngModel)]="form.maturityDate">
+              </label>
+              <label>Valuation date
+                <input type="date" [(ngModel)]="form.valuationDate">
+              </label>
+              <label>Face value
+                <input type="number" min="0.01" [(ngModel)]="form.faceValue">
+              </label>
+              <label>Coupon rate (%)
+                <input type="number" min="0" step="0.01" [(ngModel)]="form.couponRate">
+              </label>
+              <label>Annual yield (%)
+                <input type="number" step="0.01" [(ngModel)]="form.annualYield">
+              </label>
+              <label>Coupon frequency
+                <select [(ngModel)]="form.frequency">
+                  <option value="ANNUAL">Annual</option>
+                  <option value="SEMIANNUAL">Semiannual</option>
+                  <option value="QUARTERLY">Quarterly</option>
+                  <option value="MONTHLY">Monthly</option>
+                </select>
+              </label>
+              <label>Day-count convention
+                <select [(ngModel)]="form.convention">
+                  <option value="ACT_ACT">ACT/ACT</option>
+                  <option value="ACT_360">ACT/360</option>
+                  <option value="ACT_365_FIXED">ACT/365 Fixed</option>
+                  <option value="THIRTY_360_US">30/360 US</option>
+                </select>
+              </label>
+            </div>
+
+            <button class="primary-button full-button" (click)="calculateRisk()"
+              [disabled]="loading">
+              {{ loading ? 'Calculating...' : 'Calculate risk metrics →' }}
+            </button>
+          </article>
+
+          <article class="panel result-panel">
+            <div class="panel-heading">
+              <div>
+                <h3>Risk measurements</h3>
+                <p>Calculated by the pricing engine</p>
+              </div>
+              <span class="result-symbol">◈</span>
+            </div>
+
+            @if (riskResult) {
+              <div class="risk-metric">
+                <span>Macaulay duration</span>
+                <strong>{{ riskResult.macaulayDuration | number:'1.4-4' }}</strong>
+                <small>Years · Weighted average time to cash flows</small>
+              </div>
+              <div class="risk-metric">
+                <span>Modified duration</span>
+                <strong>{{ riskResult.modifiedDuration | number:'1.4-4' }}</strong>
+                <small>Approximate price sensitivity to yield changes</small>
+              </div>
+              <div class="risk-metric">
+                <span>Convexity</span>
+                <strong>{{ riskResult.convexity | number:'1.4-4' }}</strong>
+                <small>Second-order price sensitivity measure</small>
+              </div>
+            } @else {
+              <div class="empty-result">
+                <div class="empty-result-icon">◈</div>
+                <strong>Risk metrics will appear here</strong>
+                <p>Submit the instrument details to calculate duration and convexity.</p>
+              </div>
+            }
+          </article>
+        </div>
+      </section>
+    }
+
+    @if (activeSection === 'ytm') {
+      <section class="page-content">
+        <div class="welcome-row">
+          <div>
+            <h2>Yield to maturity solver</h2>
+            <p>Estimate the annual yield implied by a bond's market dirty price.</p>
+          </div>
+          <span class="live-tag">NUMERICAL SOLVER</span>
+        </div>
+
+        <div class="calculator-layout ytm-layout">
+          <article class="panel form-panel">
+            <h3>Market and bond inputs</h3>
+            <p class="form-intro">Provide the observed dirty price and bond terms.</p>
+
+            <div class="form-grid">
+              <label>Issue date
+                <input type="date" [(ngModel)]="ytmForm.issueDate">
+              </label>
+              <label>Maturity date
+                <input type="date" [(ngModel)]="ytmForm.maturityDate">
+              </label>
+              <label>Valuation date
+                <input type="date" [(ngModel)]="ytmForm.valuationDate">
+              </label>
+              <label>Face value
+                <input type="number" min="0.01" [(ngModel)]="ytmForm.faceValue">
+              </label>
+              <label>Coupon rate (%)
+                <input type="number" min="0" step="0.01" [(ngModel)]="ytmForm.couponRate">
+              </label>
+              <label>Market dirty price
+                <input type="number" min="0.01" step="0.01"
+                  [(ngModel)]="ytmForm.marketDirtyPrice">
+              </label>
+              <label>Coupon frequency
+                <select [(ngModel)]="ytmForm.frequency">
+                  <option value="ANNUAL">Annual</option>
+                  <option value="SEMIANNUAL">Semiannual</option>
+                  <option value="QUARTERLY">Quarterly</option>
+                  <option value="MONTHLY">Monthly</option>
+                </select>
+              </label>
+              <label>Day-count convention
+                <select [(ngModel)]="ytmForm.convention">
+                  <option value="ACT_ACT">ACT/ACT</option>
+                  <option value="ACT_360">ACT/360</option>
+                  <option value="ACT_365_FIXED">ACT/365 Fixed</option>
+                  <option value="THIRTY_360_US">30/360 US</option>
+                </select>
+              </label>
+            </div>
+
+            <button class="primary-button full-button" (click)="calculateYtm()"
+              [disabled]="loading">
+              {{ loading ? 'Solving...' : 'Solve yield to maturity →' }}
+            </button>
+          </article>
+
+          <article class="panel result-panel ytm-result">
+            <div class="panel-heading">
+              <div>
+                <h3>Implied yield</h3>
+                <p>Numerical solution from backend</p>
+              </div>
+              <span class="result-symbol">％</span>
+            </div>
+
+            @if (ytmResult !== null) {
+              <div class="main-result">
+                <span>ANNUAL YIELD TO MATURITY</span>
+                <strong>{{ formatPercent(ytmResult) }}</strong>
+                <small>Decimal yield returned by the API</small>
+              </div>
+              <div class="result-note">
+                The result is calculated from the supplied market dirty price.
+              </div>
+            } @else {
+              <div class="empty-result">
+                <div class="empty-result-icon">％</div>
+                <strong>Yield result appears here</strong>
+                <p>Submit the market price and bond terms to solve for yield.</p>
+              </div>
+            }
+          </article>
+        </div>
+      </section>
+    }
+
+    @if (activeSection === 'saved') {
+      <section class="page-content">
+        <div class="welcome-row">
+          <div>
+            <h2>Bond repository</h2>
+            <p>Save bond instruments and retrieve them from PostgreSQL.</p>
+          </div>
+          <span class="live-tag">PERSISTENT STORAGE</span>
+        </div>
+
+        <div class="saved-grid">
+          <article class="panel form-panel">
+            <h3>Save a bond</h3>
+            <p class="form-intro">Create a persistent bond record.</p>
+
+            <div class="form-grid single-column">
+              <label>Bond ID
+                <input type="text" maxlength="50"
+                placeholder="e.g. BF-BOND-001"                  [(ngModel)]="saveForm.bondId">
+              </label>
+              <label>Face value
+                <input type="number" min="0.01" [(ngModel)]="saveForm.faceValue">
+              </label>
+              <label>Coupon rate (%)
+                <input type="number" min="0" step="0.01"
+                  [(ngModel)]="saveForm.couponRate">
+              </label>
+              <label>Coupon frequency
+                <select [(ngModel)]="saveForm.frequency">
+                  <option value="ANNUAL">Annual</option>
+                  <option value="SEMIANNUAL">Semiannual</option>
+                  <option value="QUARTERLY">Quarterly</option>
+                  <option value="MONTHLY">Monthly</option>
+                </select>
+              </label>
+              <label>Issue date
+                <input type="date" [(ngModel)]="saveForm.issueDate">
+              </label>
+              <label>Maturity date
+                <input type="date" [(ngModel)]="saveForm.maturityDate">
+              </label>
+            </div>
+
+            <button class="primary-button full-button" (click)="saveBond()"
+              [disabled]="loading">
+              {{ loading ? 'Saving...' : 'Save bond to database →' }}
+            </button>
+
+            @if (savedBond) {
+              <div class="saved-confirmation">
+                <strong>✓ Record saved</strong>
+                <span>{{ savedBond.bondId }}</span>
+              </div>
+            }
+          </article>
+
+          <article class="panel form-panel">
+            <h3>Retrieve a bond</h3>
+            <p class="form-intro">Look up a previously stored instrument by ID.</p>
+
+            <label class="lookup-label">Bond ID
+              <input type="text" placeholder="Enter saved bond ID"
+                [(ngModel)]="lookupId">
+            </label>
+
+            <button class="primary-button full-button lookup-button"
+              (click)="retrieveBond()" [disabled]="loading">
+              {{ loading ? 'Searching...' : 'Retrieve bond →' }}
+            </button>
+
+            @if (retrievedBond) {
+              <div class="retrieved-card">
+                <div class="retrieved-heading">
+                  <div>
+                    <small>RETRIEVED INSTRUMENT</small>
+                    <strong>{{ retrievedBond.bondId }}</strong>
+                  </div>
+                  <span class="live-tag">FOUND</span>
+                </div>
+                <div class="retrieved-row">
+                  <span>Face value</span>
+                  <strong>{{ formatMoney(retrievedBond.faceValue) }}</strong>
+                </div>
+                <div class="retrieved-row">
+                  <span>Coupon rate</span>
+                  <strong>{{ formatPercent(retrievedBond.couponRate) }}</strong>
+                </div>
+                <div class="retrieved-row">
+                  <span>Frequency</span>
+                  <strong>{{ retrievedBond.frequency }}</strong>
+                </div>
+                <div class="retrieved-row">
+                  <span>Issue date</span>
+                  <strong>{{ retrievedBond.issueDate }}</strong>
+                </div>
+                <div class="retrieved-row">
+                  <span>Maturity date</span>
+                  <strong>{{ retrievedBond.maturityDate }}</strong>
+                </div>
+                <button class="secondary-button full-button"
+                  (click)="loadRetrievedBondIntoPricing()">
+                  Use in pricing calculator
+                </button>
+              </div>
+            } @else {
+              <div class="lookup-placeholder">
+                Retrieved bond details will appear here.
+              </div>
+            }
+          </article>
+        </div>
+      </section>
+    }
+
+    <footer class="page-footer">
+      <span>BONDFORGE · BOND PRICING ENGINE</span>
+      <span>Fixed Income Analytics Platform</span>
+    </footer>
+  </main>
+</div>
