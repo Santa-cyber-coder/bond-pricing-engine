@@ -13,8 +13,6 @@ Target Commit Hash:490fa635ee995123b8cc5fe542cf590458195187
 
 ---
 
-## 1. Problem Definition
-
 
 ## 1. Problem Definition
 
