@@ -70,6 +70,8 @@ public class CashFlowScheduleGenerator {
             cashFlows.add(
                     new CashFlow(
                             paymentDate,
+                            accrualStartDate,
+                            paymentDate,
                             couponAmount,
                             principalAmount
                     )

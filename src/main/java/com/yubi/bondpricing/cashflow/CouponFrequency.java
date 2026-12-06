@@ -1,4 +1,3 @@
-
 package com.yubi.bondpricing.cashflow;
 
 public enum CouponFrequency {
