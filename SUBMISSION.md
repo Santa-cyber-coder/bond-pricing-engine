@@ -86,6 +86,10 @@ Current limitations include no business-day calendar adjustments, ex-coupon hand
 
 AI assistance was used for implementation guidance, test design, debugging, benchmarking and documentation. All generated suggestions were reviewed and validated locally.
 
+AI Development Utilities Used:
+
+ChatGPT (OpenAI – GPT-6): Used as an AI development assistant for implementation guidance, Java and Angular debugging, test-case suggestions, troubleshooting, benchmarking explanations and technical documentation.
+
 One AI-generated benchmark draft referenced the nonexistent day-count enum constant `ACT_ACT_ISDA`. Compilation exposed the error. Inspection of `DayCountConvention.java` confirmed that the supported enum constant is `ACT_ACT`. The benchmark was corrected and successfully recompiled.
 
 Final implementation and test results were verified locally.
