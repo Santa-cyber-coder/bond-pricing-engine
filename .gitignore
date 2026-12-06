@@ -35,3 +35,8 @@ build/
 *.class
 *.log
 .DS_Store
+
+# Local environment variables and secrets
+.env
+.env.*
+!.env.example
