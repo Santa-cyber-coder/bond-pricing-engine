@@ -312,7 +312,7 @@ These assumptions are documented to make the supported pricing behavior explicit
 
 The backend currently includes pricing, curve integration, risk analytics, demand forecasting, persistence, and REST API integration.
 
-Automated verification: **199 tests passing, 0 failures, 0 errors** in the latest local test run.
+Automated verification: **203 tests passing, 0 failures, 0 errors** in the latest local test run.
 
 ---
 

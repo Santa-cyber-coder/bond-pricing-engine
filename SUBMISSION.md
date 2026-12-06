@@ -33,7 +33,7 @@ The implementation validates pricing inputs, coupon frequencies, dates, curve ma
 
 Financial calculations use `BigDecimal` and controlled decimal precision. The numerical YTM solver uses a bounded iterative method. Services are stateless where practical, and market-curve data is exposed through an immutable representation.
 
-The automated suite currently reports **199 tests passing, with zero failures, errors or skips**.
+The automated suite currently reports **203 tests passing, with zero failures, errors or skips**.
 
 ## 5. User Interface and API
 
@@ -46,7 +46,7 @@ The application supports H2 for local execution and PostgreSQL through a dedicat
 
 **Test environment:** Windows 11, Java 17.0.10, Maven 3.10.2, Spring Boot 4.0.10.
 
-**Automated validation:** 199 tests passed, with zero failures, errors or skips.
+**Automated validation:** 203 tests passed, with zero failures, errors or skips.
 
 **Pricing microbenchmark:** Three independent runs were performed using a 20-cash-flow semiannual coupon bond. Each run used 5,000 warm-up iterations followed by 20,000 measured pricing calculations.
 

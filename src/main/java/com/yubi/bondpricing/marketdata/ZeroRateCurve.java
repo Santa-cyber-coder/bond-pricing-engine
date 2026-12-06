@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
 import java.util.Objects;
+
 import com.yubi.bondpricing.pricing.DecimalMath;
 
 public final class ZeroRateCurve {
@@ -62,8 +63,21 @@ public final class ZeroRateCurve {
         BigDecimal lastMaturity =
                 points.get(points.size() - 1).getMaturityInYears();
 
-        if (maturityInYears.compareTo(firstMaturity) < 0
-                || maturityInYears.compareTo(lastMaturity) > 0) {
+        // Short-end approximation:
+        // Use the first available zero rate for maturities
+        // below the first market-data point.
+        if (maturityInYears.compareTo(firstMaturity) < 0) {
+            if (firstMaturity.compareTo(BigDecimal.ONE) > 0) {
+                throw new IllegalArgumentException(
+                    "Requested maturity is outside the curve range"
+                );
+            }
+
+            return points.get(0).getZeroRate();
+        }
+
+        // Do not extrapolate beyond the final market-data point.
+        if (maturityInYears.compareTo(lastMaturity) > 0) {
             throw new IllegalArgumentException(
                     "Requested maturity is outside the curve range"
             );
@@ -82,7 +96,8 @@ public final class ZeroRateCurve {
 
                 ZeroRatePoint next = points.get(i + 1);
 
-                BigDecimal nextMaturity = next.getMaturityInYears();
+                BigDecimal nextMaturity =
+                        next.getMaturityInYears();
 
                 if (maturityInYears.compareTo(nextMaturity) < 0) {
 
@@ -105,17 +120,26 @@ public final class ZeroRateCurve {
             ZeroRatePoint lower,
             ZeroRatePoint upper) {
 
-        BigDecimal lowerMaturity = lower.getMaturityInYears();
-        BigDecimal upperMaturity = upper.getMaturityInYears();
+        BigDecimal lowerMaturity =
+                lower.getMaturityInYears();
 
-        BigDecimal lowerRate = lower.getZeroRate();
-        BigDecimal upperRate = upper.getZeroRate();
+        BigDecimal upperMaturity =
+                upper.getMaturityInYears();
 
-        BigDecimal elapsed = requestedMaturity.subtract(lowerMaturity);
+        BigDecimal lowerRate =
+                lower.getZeroRate();
 
-        BigDecimal interval = upperMaturity.subtract(lowerMaturity);
+        BigDecimal upperRate =
+                upper.getZeroRate();
 
-        BigDecimal rateDifference = upperRate.subtract(lowerRate);
+        BigDecimal elapsed =
+                requestedMaturity.subtract(lowerMaturity);
+
+        BigDecimal interval =
+                upperMaturity.subtract(lowerMaturity);
+
+        BigDecimal rateDifference =
+                upperRate.subtract(lowerRate);
 
         BigDecimal interpolationRatio = elapsed.divide(
                 interval,
@@ -125,18 +149,22 @@ public final class ZeroRateCurve {
 
         return lowerRate.add(
                 rateDifference.multiply(interpolationRatio)
-        ).setScale(CALCULATION_SCALE, RoundingMode.HALF_EVEN);
+        ).setScale(
+                CALCULATION_SCALE,
+                RoundingMode.HALF_EVEN
+        );
     }
+
     public BigDecimal getDiscountFactor(BigDecimal maturityInYears) {
+
         BigDecimal zeroRate = getZeroRate(maturityInYears);
 
         BigDecimal exponent = zeroRate
-        .multiply(maturityInYears)
-        .negate();
+                .multiply(maturityInYears)
+                .negate();
 
         return DecimalMath.exp(exponent);
     }
-
 
     public List<ZeroRatePoint> getPoints() {
         return points;
